@@ -19,13 +19,11 @@ h1 { text-align: center; color: #FF8FAB; font-size: 22px; margin: 0 0 5px; }
 button { display: block; width: 100%; padding: 12px; margin-bottom: 8px; border: none; border-radius: 12px; background: #FFD1DC; color: #5A3A45; font-size: 14px; font-weight: bold; cursor: pointer; font-family: inherit; transition: 0.2s; }
 button:hover { background: #FFB5C5; }
 button.clear-btn { background: #e0e0e0; color: #555; }
-button.clear-btn:hover { background: #d0d0d0; }
 button.clear-btn.selected { background: #B5EAD7; color: #3A5A3A; border: 2px solid #7FB77E; }
 button.green { background: #B5EAD7; color: #3A5A3A; }
 button.blue { background: #A0C4FF; color: #2A3A5A; }
 button.yellow { background: #FFE066; color: #5A4A00; }
 button.back-btn { background: #f5f5f5; color: #888; font-size: 13px; padding: 8px; }
-button.back-btn:hover { background: #e8e8e8; }
 .ulik { margin-top: 15px; padding: 10px; background: #FFF9E5; border-radius: 12px; color: #B8860B; text-align: center; font-weight: bold; font-size: 13px; }
 .screen { display: none; }
 .screen.active { display: block; }
@@ -34,7 +32,6 @@ button.back-btn:hover { background: #e8e8e8; }
 </head>
 <body>
 <div class="app">
-
 <div class="screen active" id="screen-start">
 <h1>🔍 Детектор зажора</h1>
 <div class="subtitle">Детективное агентство по борьбе с эмоциональным голодом</div>
@@ -66,7 +63,6 @@ button.back-btn:hover { background: #e8e8e8; }
 <button class="back-btn" onclick="goBack()">⬅️ Назад</button>
 <div class="ulik" id="ulik">🏅 Улик собрано: 0</div>
 </div>
-
 </div>
 
 <script>
@@ -77,9 +73,14 @@ var buttonsEl = document.getElementById('buttons');
 var ulikEl = document.getElementById('ulik');
 var progEl = document.getElementById('progress');
 var noAllergyBtn = document.getElementById('noAllergyBtn');
-var uliki = 0;
+
+// ЗАГРУЗКА УЛИК ИЗ ПАМЯТИ БРАУЗЕРА (LocalStorage)
+var uliki = parseInt(localStorage.getItem('detector_uliki')) || 0;
+ulikEl.textContent = '🏅 Улик собрано: ' + uliki;
+if (uliki > 0) ulikEl.textContent += ' (сохранено)';
+
 var score = 0;
-var historyStack = []; // переименовано, чтобы не конфликтовать с window.history
+var historyStack = [];
 var currentBtns = [];
 
 var items = document.querySelectorAll('.allergy-item');
@@ -155,17 +156,12 @@ saveState();
 }
 
 function saveState() {
-historyStack.push({
-chat: chatEl.innerHTML,
-btns: currentBtns.slice(),
-prog: progEl.textContent,
-score: score
-});
+historyStack.push({ chat: chatEl.innerHTML, btns: currentBtns.slice(), prog: progEl.textContent, score: score });
 }
 
 function goBack() {
 if (historyStack.length <= 1) {
-addMsg('Это самое начало расследования — назад уже некуда. Начнём дело!', 'bot');
+addMsg('Это самое начало расследования — назад уже некуда.', 'bot');
 return;
 }
 historyStack.pop();
@@ -180,12 +176,13 @@ score = prev.score;
 
 function addUlik(name) {
 uliki = uliki + 1;
+localStorage.setItem('detector_uliki', uliki); // СОХРАНЕНИЕ В БРАУЗЕРЕ
 ulikEl.textContent = '🏅 Улик собрано: ' + uliki + (name ? ' (последняя: ' + name + ')' : '');
 }
 
 function q1() {
 addMsg('Хочу есть!', 'user');
-addMsg('Так-с. Начинаю расследование. Вопрос 1 из 4: когда ты последний раз ел(а)?', 'bot');
+addMsg('Вопрос 1 из 4: когда ты последний раз ел(а)?', 'bot');
 progEl.textContent = 'Вопрос 1 из 4';
 setButtons([
 {text: '⏰ Меньше 2 часов назад', action: function() { q1Answer(0, 'Меньше 2 часов назад'); }, cls: 'blue'},
@@ -193,14 +190,10 @@ setButtons([
 ]);
 }
 
-function q1Answer(addScore, label) {
-score = score + addScore;
-addMsg(label, 'user');
-q2();
-}
+function q1Answer(addScore, label) { score += addScore; addMsg(label, 'user'); q2(); }
 
 function q2() {
-addMsg('Вопрос 2 из 4: у тебя урчит в животе или сосёт под ложечкой?', 'bot');
+addMsg('Вопрос 2 из 4: у тебя урчит в животе?', 'bot');
 progEl.textContent = 'Вопрос 2 из 4';
 setButtons([
 {text: '🔊 Да, урчит', action: function() { q2Answer(2, 'Да, урчит'); }, cls: 'blue'},
@@ -208,11 +201,7 @@ setButtons([
 ]);
 }
 
-function q2Answer(addScore, label) {
-score = score + addScore;
-addMsg(label, 'user');
-q3();
-}
+function q2Answer(addScore, label) { score += addScore; addMsg(label, 'user'); q3(); }
 
 function q3() {
 addMsg('Вопрос 3 из 4: как ты себя чувствуешь?', 'bot');
@@ -221,20 +210,14 @@ setButtons([
 {text: '😵 Слабость, пустота', action: function() { q3Answer(2, 'Слабость, пустота'); }, cls: 'blue'},
 {text: '😐 Просто хочу пожевать', action: function() { q3Answer(0, 'Просто хочу пожевать'); }, cls: 'blue'},
 {text: '😊 Бодро, всё хорошо', action: function() { q3Answer(0, 'Бодро, всё хорошо'); }, cls: 'green'},
-{text: '🔋 Полон(а) энергии', action: function() { q3Answer(0, 'Полон(а) энергии'); }, cls: 'green'},
-{text: '😌 Спокойно и расслабленно', action: function() { q3Answer(0, 'Спокойно и расслабленно'); }, cls: 'green'},
 {text: '🤔 Не могу понять', action: function() { q3Answer(1, 'Не могу понять'); }, cls: 'blue'}
 ]);
 }
 
-function q3Answer(addScore, label) {
-score = score + addScore;
-addMsg(label, 'user');
-q4();
-}
+function q3Answer(addScore, label) { score += addScore; addMsg(label, 'user'); q4(); }
 
 function q4() {
-addMsg('Вопрос 4 из 4: может, ты хочешь пить? Иногда жажда маскируется под голод.', 'bot');
+addMsg('Вопрос 4 из 4: может, ты хочешь пить?', 'bot');
 progEl.textContent = 'Вопрос 4 из 4';
 setButtons([
 {text: '💧 Да, может быть', action: function() { q4Answer(true); }, cls: 'blue'},
@@ -245,7 +228,7 @@ setButtons([
 function q4Answer(isThirst) {
 if (isThirst) {
 addMsg('Да, может быть', 'user');
-addMsg('💧 Вот оно что! Это жажда маскируется под голод. Выпей стакан воды и подожди 15 минут. Если голод пройдёт — это была именно жажда!', 'bot');
+addMsg('💧 Это жажда маскируется под голод. Выпей стакан воды и подожди 15 минут!', 'bot');
 addUlik('Распознал жажду');
 setButtons([{text: '🔄 Новое дело', action: newCase, cls: 'green'}]);
 return;
@@ -253,12 +236,13 @@ return;
 addMsg('Нет, точно хочу есть', 'user');
 progEl.textContent = '';
 if (score >= 4) {
-addMsg('🕵️ Диагноз: это настоящий, физический голод. Твоё тело реально просит топлива!', 'bot');
-addMsg('Съешь что-то полезное и сытное: овощ, фрукт, кашу или что-то с белком. Дело закрыто! ✅', 'bot');
+addMsg('🕵️ Диагноз: это настоящий, физический голод!', 'bot');
+// КОНКРЕТИКА ПРО БЕЛОК И ОВОЩИ (Как просил учитель)
+addMsg('Твоему телу нужно топливо. Настоящий голод лучше всего утоляют белок и сложные углеводы с овощами. Например: гречка или рис с курицей/рыбой и салат из огурцов и помидоров.', 'bot');
 addUlik('Честный голод');
 setButtons([{text: '🔄 Новое дело', action: newCase, cls: 'green'}]);
 } else {
-addMsg('🕵️ Диагноз: скорее всего, это НЕ настоящий голод. Тело накормлено, но мозг просит вкусного. Это эмоциональное преступление!', 'bot');
+addMsg('🕵️ Диагноз: это НЕ настоящий голод. Это эмоциональное преступление!', 'bot');
 setTimeout(askEmotion, 800);
 }
 }
@@ -279,13 +263,28 @@ setButtons([
 
 function askCraving(emotion) {
 addMsg('Это ' + emotion, 'user');
-addMsg('А что именно хочется съесть?', 'bot');
+addMsg('Что будем делать? Перекусим или отвлечемся?', 'bot');
 setButtons([
-{text: '🍫 Сладкое', action: function() { pick(emotion, 'sweet'); }, cls: 'yellow'},
-{text: '🍟 Солёное', action: function() { pick(emotion, 'salty'); }, cls: 'yellow'},
-{text: '🍔 Жирное', action: function() { pick(emotion, 'fatty'); }, cls: 'yellow'},
-{text: '🥨 Хрустящее', action: function() { pick(emotion, 'crunchy'); }, cls: 'yellow'}
+{text: '🍫 Хочу сладкое', action: function() { pick(emotion, 'sweet'); }, cls: 'yellow'},
+{text: '🍟 Хочу солёное', action: function() { pick(emotion, 'salty'); }, cls: 'yellow'},
+// НОВАЯ КНОПКА ОТВЛЕЧЕНИЯ (Как просил учитель)
+{text: '🏃‍♀️ Отвлечься без еды', action: function() { nonFoodAlternative(emotion); }, cls: 'blue'}
 ]);
+}
+
+// ДЕЙСТВИЯ БЕЗ ЕДЫ (Как просил учитель)
+function nonFoodAlternative(emotion) {
+addMsg('Отвлечься без еды', 'user');
+var action = '';
+if (emotion === 'стресс') action = 'Попробуй 10 глубоких вдохов и выдохов или умойся холодной водой.';
+else if (emotion === 'скука') action = 'Самое время погулять с собакой, попрыгать или позвонить другу!';
+else if (emotion === 'грусть') action = 'Включи любимую музыку или посмотри смешное видео.';
+else if (emotion === 'злость') action = 'Можно побить подушку или сделать 15 приседаний, чтобы выпустить пар.';
+else action = 'Поделись хорошей новостью с другом или потанцуй!';
+
+addMsg('Отличная идея! Вместо еды: ' + action + ' Если через 15 минут всё равно захочешь есть — тогда возвращайся!', 'bot');
+addUlik('Победа без еды');
+setButtons([{text: '🔄 Новое дело', action: newCase, cls: 'green'}]);
 }
 
 function pick(emotion, type) {
@@ -293,34 +292,15 @@ addMsg('Хочу ' + type, 'user');
 var opts = [];
 if (type === 'sweet') {
 opts = [
-{name: '🍓 Ягоды', a: 'berries'}, {name: '🍌 Банан', a: null},
-{name: '🍎 Яблоко', a: null}, {name: '🍇 Виноград', a: null},
-{name: '🌰 Финики', a: null}, {name: '🍊 Апельсин', a: 'citrus'},
-{name: '🥜 Орехи', a: 'nuts'}, {name: '🍯 Мёд', a: 'honey'},
-{name: '🍫 Тёмный шоколад', a: 'chocolate'}
-];
-} else if (type === 'salty') {
-opts = [
-{name: '🥒 Огурец', a: null}, {name: '🥕 Морковь', a: null},
-{name: '🫑 Перец', a: null}, {name: '🌽 Кукуруза', a: 'corn'},
-{name: '🎃 Семечки', a: null}, {name: '🫘 Нут', a: 'soy'},
-{name: '🥜 Орехи', a: 'nuts'}, {name: '🧀 Сыр', a: 'milk'},
-{name: '🍞 Хлебец', a: 'gluten'}
-];
-} else if (type === 'fatty') {
-opts = [
-{name: '🥑 Авокадо', a: null}, {name: '🍗 Курица', a: null},
-{name: '🐟 Рыба', a: 'fish'}, {name: '🫒 Оливки', a: null},
-{name: '🥚 Яйцо', a: 'eggs'}, {name: '🥜 Орехи', a: 'nuts'},
-{name: '🧀 Сыр', a: 'milk'}, {name: '🥩 Мясо', a: null}
+{name: '🍓 Ягоды', a: 'berries'}, {name: '🍌 Банан', a: null}, {name: '🍎 Яблоко', a: null},
+{name: '🍇 Виноград', a: null}, {name: '🌰 Финики', a: null}, {name: '🍊 Апельсин', a: 'citrus'},
+{name: '🥜 Орехи', a: 'nuts'}, {name: '🍯 Мёд', a: 'honey'}, {name: '🍫 Тёмный шоколад', a: 'chocolate'}
 ];
 } else {
 opts = [
-{name: '🥒 Огурец', a: null}, {name: '🥕 Морковь', a: null},
-{name: '🫑 Перец', a: null}, {name: '🍎 Яблоко', a: null},
-{name: '🥬 Капуста', a: null}, {name: '🎃 Семечки', a: null},
-{name: '🥜 Орехи', a: 'nuts'}, {name: '🍞 Хлебец', a: 'gluten'},
-{name: '🌽 Кукуруза', a: 'corn'}
+{name: '🥒 Огурец', a: null}, {name: '🥕 Морковь', a: null}, {name: '🫑 Перец', a: null},
+{name: '🌽 Кукуруза', a: 'corn'}, {name: '🎃 Семечки', a: null}, {name: '🥜 Орехи', a: 'nuts'},
+{name: '🧀 Сыр', a: 'milk'}, {name: '🍞 Хлебец', a: 'gluten'}
 ];
 }
 
@@ -330,7 +310,7 @@ if (!opts[i].a || !allergies[opts[i].a]) safe.push(opts[i]);
 }
 
 if (safe.length === 0) {
-addMsg('Ой! На все варианты у тебя аллергия. Тогда просто выпей воды и сделай 10 приседаний.', 'bot');
+addMsg('Ой! На все варианты аллергия. Тогда просто выпей воды.', 'bot');
 addUlik('Водный детектив');
 setButtons([{text: '🔄 Новое дело', action: newCase, cls: 'green'}]);
 return;
@@ -338,22 +318,16 @@ return;
 
 var text = '💡 Полезная замена: ';
 for (var j = 0; j < safe.length; j++) {
-text = text + safe[j].name;
-if (j < safe.length - 1) text = text + ', ';
+text += safe[j].name;
+if (j < safe.length - 1) text += ', ';
 }
-text = text + '.';
-addMsg(text, 'bot');
-addMsg('Выбирай, что тебе больше нравится:', 'bot');
+addMsg(text + '.', 'bot');
 
 var btns = [];
 for (var k = 0; k < safe.length; k++) {
 btns.push(makeBtn(safe[k].name));
 }
-btns.push({
-text: '🚫 Всё равно хочу вредное',
-action: function() { stillJunk(emotion); },
-cls: 'blue'
-});
+btns.push({ text: '🚫 Всё равно хочу вредное', action: function() { stillJunk(); }, cls: 'blue' });
 setButtons(btns);
 }
 
@@ -362,8 +336,7 @@ return {
 text: name,
 action: function() {
 addMsg('Выбрал(а): ' + name, 'user');
-addMsg('🏅 Отличный выбор! Ты обманул(а) свой мозг и накормил(а) тело пользой. Так держать!', 'bot');
-addMsg('Если вдруг через 10 минут всё равно захочется вредного — съешь маленькую порцию и без чувства вины. Ты сегодня уже молодец! 💚', 'bot');
+addMsg('🏅 Отличный выбор! Ты обманул(а) свой мозг и накормил(а) тело пользой!', 'bot');
 addUlik(name);
 setButtons([{text: '🔄 Новое дело', action: newCase, cls: 'green'}]);
 },
@@ -371,30 +344,12 @@ cls: 'green'
 };
 }
 
-function stillJunk(emotion) {
+function stillJunk() {
 addMsg('Всё равно хочу вредное!', 'user');
-addMsg('Понимаю. Но давай так: сначала попробуй что-то полезное. Если через 10 минут всё ещё захочется — съешь маленькую порцию вредного, но осознанно и без вины.', 'bot');
+addMsg('Понимаю. Но давай сначала попробуешь полезное? Если через 10 минут всё ещё захочется — съешь маленькую порцию без вины.', 'bot');
 setButtons([
-{
-text: '🥗 Ок, попробую полезное',
-action: function() {
-addMsg('Ок, попробую полезное', 'user');
-addMsg('Вот это характер! Выбери что-то из списка выше и попробуй. А если не получится — маленькая порция вредного тебя ждёт. Ты справишься! 💪', 'bot');
-addUlik('Сила воли');
-setButtons([{text: '🔄 Новое дело', action: newCase, cls: 'green'}]);
-},
-cls: 'green'
-},
-{
-text: '😔 Нет, сразу маленькую порцию',
-action: function() {
-addMsg('Нет, сразу маленькую порцию', 'user');
-addMsg('Хорошо. Съешь маленькую порцию — но медленно, с удовольствием и без чувства вины. Ты честно признал(а), что это эмоции, а не голод. Это уже победа! 🎉', 'bot');
-addUlik('Осознанный выбор');
-setButtons([{text: '🔄 Новое дело', action: newCase, cls: 'green'}]);
-},
-cls: 'blue'
-}
+{ text: '🥗 Ок, попробую полезное', action: function() { addMsg('Ок, попробую полезное', 'user'); addMsg('Ты справишься! 💪', 'bot'); addUlik('Сила воли'); setButtons([{text: '🔄 Новое дело', action: newCase, cls: 'green'}]); }, cls: 'green' },
+{ text: '😔 Нет, сразу маленькую порцию', action: function() { addMsg('Нет, сразу маленькую порцию', 'user'); addMsg('Хорошо. Съешь маленькую порцию, но без чувства вины. Ты честно признал(а) эмоции! 🎉', 'bot'); addUlik('Осознанный выбор'); setButtons([{text: '🔄 Новое дело', action: newCase, cls: 'green'}]); }, cls: 'blue' }
 ]);
 }
 </script>
